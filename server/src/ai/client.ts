@@ -71,13 +71,23 @@ export function jsonSchemaOf(schema: z.ZodType) {
 
 /** Se a API recusar o formato estruturado, passamos a descrevê-lo no texto do pedido. */
 let geminiSchemaUnsupported = false;
+
+/** Modelos tentados por último, depois dos configurados. */
+const LAST_RESORT_MODELS = ['gemini-3.1-flash-lite'];
+
+const isTimeout = (err: unknown) => err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError' || /aborted|timed? ?out/i.test(err.message));
 /** Modelos que recusaram o nível de raciocínio (thinkingLevel). */
 const thinkingUnsupported = new Set<string>();
 
 async function callGemini<S extends z.ZodType>(req: StructuredRequest<S>): Promise<Attempt> {
   const schema = jsonSchemaOf(req.schema);
   // Modelo principal + reservas: se um estiver sobrecarregado (503) ou indisponível (404/500), tenta o próximo.
-  const models = [env.GEMINI_MODEL, ...env.GEMINI_FALLBACK_MODELS.split(',').map((m) => m.trim()).filter(Boolean)];
+  // Último recurso: o flash-lite costuma responder mesmo quando os outros estão sobrecarregados (é mais simples).
+  const configured = [env.GEMINI_MODEL, ...env.GEMINI_FALLBACK_MODELS.split(',').map((m) => m.trim()).filter(Boolean)];
+  const models = [...configured, ...LAST_RESORT_MODELS.filter((m) => !configured.includes(m))];
+  // Um modelo travado na fila pode levar ~2 min só para dizer "sobrecarregado": limita cada tentativa
+  // (mais tempo para respostas longas) e passa para o próximo.
+  const timeoutMs = Math.max(90_000, (req.maxTokens ?? 16000) * 12);
   let model = models[0]!;
   // Tarefas simples pensam menos (respondem mais rápido); "high" (correções) usa o padrão do modelo.
   const thinkingLevel = req.effort === 'low' ? 'MINIMAL' : req.effort === 'medium' ? 'LOW' : null;
@@ -107,6 +117,7 @@ async function callGemini<S extends z.ZodType>(req: StructuredRequest<S>): Promi
         ...(structured ? { responseJsonSchema: schema } : {}),
         maxOutputTokens: req.maxTokens ?? 16000,
         ...(level ? { thinkingConfig: { thinkingLevel: level as ThinkingLevel } } : {}),
+        abortSignal: AbortSignal.timeout(timeoutMs),
       },
     });
   const request = async (structured: boolean) => {
@@ -120,8 +131,8 @@ async function callGemini<S extends z.ZodType>(req: StructuredRequest<S>): Promi
         try {
           return await send(structured);
         } catch (err) {
-          const status = err instanceof GeminiApiError ? err.status : 0;
-          if (![404, 429, 500, 503].includes(status)) throw err;
+          const status = err instanceof GeminiApiError ? err.status : isTimeout(err) ? 504 : 0;
+          if (![404, 429, 500, 503, 504].includes(status)) throw err;
           console.warn(`Gemini ${m} indisponível (${status}).`);
           lastErr = err;
           if (status !== 429) onlyRateLimited = false;
@@ -156,6 +167,7 @@ async function callGemini<S extends z.ZodType>(req: StructuredRequest<S>): Promi
     return { text: res.text ?? '' };
   } catch (err) {
     if (err instanceof HttpError) throw err;
+    if (isTimeout(err)) throw new HttpError(503, 'A IA gratuita está demorando demais para responder agora. Tente de novo em alguns minutos.');
     if (err instanceof GeminiApiError) {
       if (err.status === 429) {
         throw new HttpError(429, 'Limite gratuito da IA atingido por agora. Espere um minuto (ou até amanhã, se for o limite diário) e tente de novo.');
