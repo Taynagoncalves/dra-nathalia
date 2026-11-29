@@ -15,10 +15,11 @@ service cloud.firestore {
       // attempts, quizzes, errors, studySessions, goals, events, notifications…)
       // e subcoleções aninhadas (ex.: materials/{id}/chunks).
       // Exceções: aiUsage (limite diário da IA) só o server escreve;
-      // caseKeys (peça esperada de cada caso do Simulador) só o server lê e escreve.
+      // caseKeys (peça esperada de cada caso do Simulador) e oabKeys (espelhos de
+      // correção da 2ª fase da OAB) só o server lê e escreve: o aluno não vê antes de enviar.
       match /{collection}/{document=**} {
-        allow read: if isOwner(uid) && collection != 'caseKeys';
-        allow write: if isOwner(uid) && collection != 'aiUsage' && collection != 'caseKeys';
+        allow read: if isOwner(uid) && collection != 'caseKeys' && collection != 'oabKeys';
+        allow write: if isOwner(uid) && collection != 'aiUsage' && collection != 'caseKeys' && collection != 'oabKeys';
       }
     }
 

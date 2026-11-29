@@ -33,6 +33,9 @@ const PresentPage = lazy(() => import('@/pages/teacher/PresentPage'));
 const SimulatorHome = lazy(() => import('@/pages/simulator/SimulatorHome'));
 const CasePage = lazy(() => import('@/pages/simulator/CasePage'));
 const SimulationPage = lazy(() => import('@/pages/simulator/SimulationPage'));
+const OabHome = lazy(() => import('@/pages/oab/OabHome'));
+const OabExamsPage = lazy(() => import('@/pages/oab/OabExamsPage'));
+const OabTrainingPage = lazy(() => import('@/pages/oab/OabTrainingPage'));
 const AchievementsPage = lazy(() => import('@/pages/achievements/AchievementsPage'));
 const PracticeHome = lazy(() => import('@/pages/practice/PracticeHome'));
 const PracticeDayPage = lazy(() => import('@/pages/practice/PracticeDayPage'));
@@ -92,6 +95,9 @@ const appRoutes: RouteObject[] = [
           { path: '/simulador', element: page(<SimulatorHome />) },
           { path: '/simulador/casos/:caseId', element: page(<CasePage />) },
           { path: '/simulador/pecas/:simId', element: page(<SimulationPage />) },
+          { path: '/simulador/oab', element: page(<OabHome />) },
+          { path: '/simulador/oab/provas', element: page(<OabExamsPage />) },
+          { path: '/simulador/oab/treinos/:trainingId', element: page(<OabTrainingPage />) },
           { path: '/pratica', element: page(<PracticeHome />) },
           { path: '/pratica/:dayId', element: page(<PracticeDayPage />) },
           { path: '/conquistas', element: page(<AchievementsPage />) },

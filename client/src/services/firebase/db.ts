@@ -25,6 +25,8 @@ export type UserCollection =
   | 'simulations'
   | 'practiceDays'
   | 'questionImports'
+  | 'oabTrainings'
+  | 'oabExams'
   | 'pushSubscriptions';
 
 export const userCol = (uid: string, name: UserCollection) => collection(getDb(), 'users', uid, name);

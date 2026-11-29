@@ -261,6 +261,8 @@ Todas as rotas, exceto `/api/health`, exigem `Authorization: Bearer <Firebase ID
 | POST | `/api/ai/simulations/:id/correct` | começa a correção (202, em segundo plano): 8 critérios, erros, linha a linha e modelo |
 | POST | `/api/ai/practice` · `/api/ai/practice/:id/evaluate` | “Um dia na prática jurídica”: agenda e avaliação (202, em segundo plano) |
 | POST | `/api/ai/questions/import` · `/api/ai/questions/:id/comment` | importa questões de uma prova (202, em segundo plano) · comentário da IA |
+| POST | `/api/oab/trainings` · `/:id/submit` · `/:id/hint` · DELETE `/:id` | 2ª fase OAB: montar treino (202) · corrigir (202) · dica · excluir |
+| POST | `/api/oab/exams` · `/api/oab/exams/:id/train` · `/api/oab/transcribe` | provas oficiais (prova + padrão de resposta) · treinar com prova oficial · transcrever resposta manuscrita |
 | POST | `/api/ai/plan` | plano do dia (“O que devo estudar agora?” com IA) |
 | POST | `/api/ai/notebook/studio` | Caderno IA: resumo, guia, FAQ, linha do tempo ou mapa mental |
 | DELETE | `/api/projects/:id` | exclui o projeto com todas as matérias e o conteúdo delas |
@@ -342,6 +344,19 @@ Todas as rotas, exceto `/api/health`, exigem `Authorization: Bearer <Firebase ID
 - [x] Exportação: anotação ou matéria inteira em Markdown, Word (.doc) ou PDF; relatório de desempenho (7, 30, 90 dias ou 1 ano) em PDF/Word; planilhas CSV (questões, sessões, erros, Simulador, prática) em `/relatorios`
 
 **Etapa 5 concluída: todas as etapas do projeto estão prontas.**
+
+### 2ª fase OAB (dentro do Simulador Jurídico)
+
+- [x] Modalidades: **Prova oficial FGV**, **Simulado estilo FGV** (peça, questões, prova completa ou identificação), **Treino de peça** (peça específica ou a IA escolhe), **Questões discursivas** e **Identificação de peça**; 7 matérias da 2ª fase
+- [x] Configuração: tipo, cronômetro (prova completa: 5 h), dificuldade (fácil, médio, difícil, nível FGV) e dicas só se pedir
+- [x] O espelho de correção (critérios com pontos) é criado ANTES do enunciado e fica em `oabKeys`, que só o server lê; o enunciado nunca diz qual é a peça
+- [x] Tela de prova: "2ª FASE OAB — MATÉRIA", cronômetro, editor com negrito/itálico, contadores (caracteres, palavras, ≈ linhas da folha), salvamento automático, anexo de foto/PDF da resposta à mão com transcrição pela IA, e "Finalizar e enviar para correção" com confirmação
+- [x] Correção pontuada no padrão FGV: nota de cada critério (🟢 integral, 🟡 parcial, 🔴 zero, calculado pelo server), análise de cada ponto perdido, "Ver espelho de correção" (esperado × sua resposta × análise), peça cabível × peça feita
+- [x] Prova completa: peça (5,00) + 4 questões (1,25), nota final e status contra a nota de corte (configurável; padrão 6,00)
+- [x] Provas oficiais: a pessoa envia o caderno da 2ª fase e o padrão de resposta (PDFs do site da FGV); o enunciado é copiado sem alteração e o espelho usa a pontuação oficial. Correção oficial × espelho próprio fica clara na tela
+- [x] Meus treinos (data, matéria, tipo, peça, nota, tempo, aproveitamento), gráfico de evolução com a média e a linha da nota de corte, "Onde você está perdendo pontos" (por item avaliado) com a análise das últimas 5 atividades, banco de peças (🟢🟡🔴 por quantas vezes treinou) e **treino inteligente** (depois de 3 treinos corrigidos, escolhe o próximo exercício pelos seus erros)
+
+> Regra da IA: nunca apresenta um critério criado por ela como exigência oficial da FGV; não inventa artigos, súmulas ou julgados; avisa quando há controvérsia; aceita fundamentação diferente da resposta-modelo quando atende ao critério.
 
 ### Questões de concurso (inspirado no QConcursos)
 

@@ -53,6 +53,21 @@ export default function SimulatorHome() {
         }
       />
       <SimDisclaimer className="mb-5" />
+
+      {/* 2ª fase da OAB */}
+      <Link
+        to="/simulador/oab"
+        className="mb-6 flex items-center gap-4 rounded-xl border border-primary/40 bg-linear-to-br from-primary-soft to-surface p-5 transition-shadow hover:shadow-card"
+      >
+        <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-2xl text-on-primary" aria-hidden>
+          ⚖️
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-semibold text-text">2ª fase OAB</span>
+          <span className="block text-sm text-text-muted">Provas oficiais anteriores, simulados no estilo FGV, peças e discursivas, com correção pontuada critério a critério.</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-text-muted" />
+      </Link>
       {ai.data && !ai.data.configured && (
         <Alert variant="warning" className="mb-4">
           Falta a chave da IA no servidor (GEMINI_API_KEY).

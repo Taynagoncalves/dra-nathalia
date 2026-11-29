@@ -27,6 +27,8 @@ export type Effort = 'low' | 'medium' | 'high';
 export interface ContentPart {
   text: string;
   cache?: boolean;
+  /** arquivo enviado junto (foto ou PDF de uma resposta manuscrita), em base64; quando presente, `text` é ignorado */
+  inline?: { mimeType: string; data: string };
 }
 
 interface StructuredRequest<S extends z.ZodType> {
@@ -96,7 +98,7 @@ async function callGemini<S extends z.ZodType>(req: StructuredRequest<S>): Promi
   const sendOnce = (structured: boolean, level: string | null) =>
     gemini!.models.generateContent({
       model,
-      contents: [{ role: 'user', parts: req.content.map((c) => ({ text: c.text })) }],
+      contents: [{ role: 'user', parts: req.content.map((c) => (c.inline ? { inlineData: c.inline } : { text: c.text })) }],
       config: {
         systemInstruction: structured
           ? req.system
@@ -185,7 +187,13 @@ async function callAnthropic<S extends z.ZodType>(req: StructuredRequest<S>): Pr
         messages: [
           {
             role: 'user',
-            content: req.content.map((c) => ({ type: 'text' as const, text: c.text, ...(c.cache ? { cache_control: { type: 'ephemeral' as const } } : {}) })),
+            content: req.content.map((c) =>
+              c.inline
+                ? c.inline.mimeType === 'application/pdf'
+                  ? { type: 'document' as const, source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: c.inline.data } }
+                  : { type: 'image' as const, source: { type: 'base64' as const, media_type: c.inline.mimeType as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif', data: c.inline.data } }
+                : { type: 'text' as const, text: c.text, ...(c.cache ? { cache_control: { type: 'ephemeral' as const } } : {}) },
+            ),
           },
         ],
       })

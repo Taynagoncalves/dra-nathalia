@@ -20,18 +20,20 @@ const resourceType = z.enum(['image', 'raw', 'video']);
 const signatureBody = z.discriminatedUnion('purpose', [
   z.object({ purpose: z.literal('material'), subjectId: firestoreId }),
   z.object({ purpose: z.literal('avatar') }),
+  // 2ª fase OAB: provas oficiais e respostas anexadas (foto/PDF)
+  z.object({ purpose: z.literal('oab') }),
 ]);
 
 /**
  * POST /api/cloudinary/signature
  * Devolve a assinatura para o client enviar o arquivo direto ao Cloudinary.
- * Pastas: estudos/{uid}/{subjectId}  |  estudos/{uid}/perfil
+ * Pastas: estudos/{uid}/{subjectId}  |  estudos/{uid}/perfil  |  estudos/{uid}/oab
  */
 cloudinaryRouter.post('/signature', (req, res) => {
   const body = signatureBody.parse(req.body);
   const uid = req.uid!;
   const folder =
-    body.purpose === 'material' ? `${userRoot(uid)}${body.subjectId}` : `${userRoot(uid)}perfil`;
+    body.purpose === 'material' ? `${userRoot(uid)}${body.subjectId}` : body.purpose === 'oab' ? `${userRoot(uid)}oab` : `${userRoot(uid)}perfil`;
 
   const timestamp = Math.round(Date.now() / 1000);
   const signature = cloudinary.utils.api_sign_request({ folder, timestamp }, env.CLOUDINARY_API_SECRET!);

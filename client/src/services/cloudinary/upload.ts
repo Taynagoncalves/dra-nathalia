@@ -11,7 +11,7 @@ interface SignatureResponse {
   max_bytes: number;
 }
 
-export type UploadPurpose = { purpose: 'material'; subjectId: string } | { purpose: 'avatar' };
+export type UploadPurpose = { purpose: 'material'; subjectId: string } | { purpose: 'avatar' } | { purpose: 'oab' };
 
 export const fileExtension = (file: File) => file.name.split('.').pop()?.toLowerCase() ?? '';
 

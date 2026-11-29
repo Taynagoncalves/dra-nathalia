@@ -64,7 +64,7 @@ aiRouter.post('/grade', async (req, res) => {
 /* ── Caderno IA (estilo NotebookLM) ───────────────────────────────── */
 
 /** Executa uma chamada de IA que consome 1 uso do limite diário (devolvido se falhar). */
-async function withCredit<T>(uid: string, kind: string, fn: () => Promise<T>): Promise<T> {
+export async function withCredit<T>(uid: string, kind: string, fn: () => Promise<T>): Promise<T> {
   const db = requireDb();
   if (!isAiConfigured) throw new HttpError(503, 'A IA ainda não foi configurada no servidor (GEMINI_API_KEY).');
   const refund = await consumeAiCredit(db, uid, kind);
@@ -81,7 +81,7 @@ async function withCredit<T>(uid: string, kind: string, fn: () => Promise<T>): P
  * status ("gerando"…) e dispara a IA sem esperar; responde na hora.
  * Se `start` falhar antes de disparar, o uso é devolvido.
  */
-async function startWithCredit<T>(uid: string, kind: string, start: (refund: () => Promise<void>) => Promise<T>): Promise<T> {
+export async function startWithCredit<T>(uid: string, kind: string, start: (refund: () => Promise<void>) => Promise<T>): Promise<T> {
   const db = requireDb();
   if (!isAiConfigured) throw new HttpError(503, 'A IA ainda não foi configurada no servidor (GEMINI_API_KEY).');
   const refund = await consumeAiCredit(db, uid, kind);

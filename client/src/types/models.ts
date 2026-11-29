@@ -16,6 +16,8 @@ export interface UserSettings {
   accentDark?: string | null;
   /** lembretes de eventos do calendário (padrão: ligado) */
   notifyEvents?: boolean;
+  /** 2ª fase da OAB: nota de corte da prova completa (padrão 6,00) */
+  oabCutoff?: number;
   /** aviso de sequência em risco às 19h (padrão: ligado) */
   notifyStreak?: boolean;
 }
@@ -551,6 +553,102 @@ export interface QuestionImport extends WithId {
   meta: { board: string | null; year: number | null; institution: string | null; role: string | null };
   questions: ImportedQuestion[];
   savedCount?: number;
+  jobStartedAt?: number;
+  createdAt: Timestamp | null;
+}
+
+/* ── 2ª fase da OAB ───────────────────────────────────────────────── */
+
+export type OabArea = 'administrativo' | 'constitucional' | 'civil' | 'penal' | 'trabalho' | 'tributario' | 'empresarial';
+export type OabMode = 'simulado' | 'peca' | 'discursivas' | 'identificacao' | 'completa' | 'oficial' | 'inteligente';
+export type OabKind = 'peca' | 'discursivas' | 'completa' | 'identificacao';
+export type OabDifficulty = 'facil' | 'medio' | 'dificil' | 'fgv';
+export type OabCategory = 'identificacao' | 'enderecamento' | 'legitimidade' | 'cabimento' | 'fundamentos' | 'teses' | 'jurisprudencia' | 'preliminares' | 'pedidos' | 'fechamento' | 'questoes';
+
+export interface OabItem {
+  kind: 'peca' | 'questao' | 'identificacao';
+  number: number;
+  title: string;
+  statement: string;
+  maxPoints: number;
+  subItems: { label: string; prompt: string; points: number }[];
+}
+
+export interface OabAnswer {
+  html?: string;
+  text?: string;
+  /** anexos (foto/PDF da resposta à mão) */
+  files?: { url: string; name: string; mimeType: string }[];
+}
+
+export interface OabCriterionResult {
+  id: string;
+  label: string;
+  category: OabCategory;
+  subItem: string | null;
+  max: number;
+  score: number;
+  status: 'total' | 'parcial' | 'zero';
+  expected: string;
+  studentExcerpt: string;
+  analysis: string;
+}
+
+export interface OabItemResult {
+  index: number;
+  kind: OabItem['kind'];
+  number: number;
+  title: string;
+  max: number;
+  score: number;
+  pieceExpected: string | null;
+  pieceIdentified: string | null;
+  comment: string;
+  modelOutline: string;
+  criteria: OabCriterionResult[];
+}
+
+export interface OabTraining extends WithId {
+  mode: OabMode;
+  source: 'ia' | 'oficial';
+  examId?: string;
+  examLabel?: string;
+  area: OabArea;
+  kind: OabKind;
+  difficulty: OabDifficulty;
+  timer: boolean;
+  durationMin: number;
+  hints: boolean;
+  hintsUsed: number[];
+  reason?: string | null;
+  focus?: OabCategory | null;
+  title: string;
+  items: OabItem[];
+  maxTotal?: number;
+  answers: Record<string, OabAnswer>;
+  status: 'gerando' | 'erro' | 'pronto' | 'corrigindo' | 'corrigida';
+  error?: string;
+  correctionError?: string;
+  jobStartedAt?: number;
+  startedAt?: number;
+  timeSpentSec?: number;
+  correction?: { items: OabItemResult[]; total: number; maxTotal: number; score10: number; cutoff: number; passed: boolean | null; official: boolean };
+  score10?: number;
+  pieceName?: string | null;
+  createdAt: Timestamp | null;
+  submittedAt?: Timestamp | null;
+}
+
+export interface OabExam extends WithId {
+  area: OabArea;
+  examNumber: number;
+  year: number | null;
+  title: string;
+  items: OabItem[];
+  pieces?: number;
+  questions?: number;
+  status: 'processando' | 'pronto' | 'erro';
+  error?: string;
   jobStartedAt?: number;
   createdAt: Timestamp | null;
 }
