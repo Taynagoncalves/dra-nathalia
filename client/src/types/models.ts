@@ -544,6 +544,8 @@ export interface ImportedQuestion {
 }
 
 export interface QuestionImport extends WithId {
+  /** 'ia' = questões geradas pela IA (salvas direto no banco); sem valor = prova importada */
+  origin?: 'ia';
   subjectId: string;
   materialId: string | null;
   title: string;

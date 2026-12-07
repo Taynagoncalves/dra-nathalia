@@ -2,7 +2,7 @@ import { BookOpen } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { SoonBadge } from '@/components/ui/Badge';
 import { cn } from '@/lib/cn';
-import { MAIN_NAV, SOON_NAV } from './navItems';
+import { NAV_GROUPS, PROFILE, SOON_NAV, type NavItem } from './navItems';
 
 const itemClass = (active: boolean) =>
   cn(
@@ -21,17 +21,19 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         Estudos
       </Link>
 
-      <nav aria-label="Navegação principal" className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
-        <ul className="space-y-0.5">
-          {MAIN_NAV.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <NavLink to={to} end={to === '/'} onClick={onNavigate} className={({ isActive }) => itemClass(isActive)}>
-                <Icon className="size-4.5 shrink-0" aria-hidden />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label="Navegação principal" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+        {NAV_GROUPS.map((g) => (
+          <div key={g.label ?? 'topo'}>
+            {g.label && <p className="mb-1.5 px-3 text-xs font-semibold tracking-wide text-text-muted uppercase">{g.label}</p>}
+            <ul className="space-y-0.5">
+              {g.items.map((item) => (
+                <li key={item.to}>
+                  <Item item={item} onNavigate={onNavigate} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
 
         {SOON_NAV.length > 0 && <div>
           <p className="mb-1.5 px-3 text-xs font-semibold tracking-wide text-text-muted uppercase">Próximas etapas</p>
@@ -52,6 +54,20 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </ul>
         </div>}
       </nav>
+
+      {/* Perfil fixo no rodapé */}
+      <div className="shrink-0 border-t border-border px-3 py-3">
+        <Item item={PROFILE} onNavigate={onNavigate} />
+      </div>
     </div>
+  );
+}
+
+function Item({ item: { to, label, icon: Icon }, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  return (
+    <NavLink to={to} end={to === '/'} onClick={onNavigate} className={({ isActive }) => itemClass(isActive)}>
+      <Icon className="size-4.5 shrink-0" aria-hidden />
+      {label}
+    </NavLink>
   );
 }

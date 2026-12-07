@@ -7,6 +7,7 @@ import { answerSchema, checkSchema, checkUnderstanding, coachAnswer, deckSchema,
 import { caseSchema, startCase, startCorrection } from '../ai/simulator.js';
 import { createDeckFromMaterial, organizeOwnDeck, ownSlidesSchema } from '../ai/ownSlides.js';
 import { importSchema, startQuestionImport } from '../ai/questionImport.js';
+import { generateSchema, startQuestionGeneration } from '../ai/questionGenerate.js';
 import { commentQuestion } from '../ai/questionComment.js';
 import { practiceSchema, startPracticeDay, startPracticeEvaluation } from '../ai/practiceDay.js';
 import { rateLimitOrThrow } from '../lib/rateLimit.js';
@@ -261,6 +262,13 @@ aiRouter.post('/questions/import', async (req, res) => {
   const body = importSchema.parse(req.body);
   const importId = await startWithCredit(req.uid!, 'importar_prova', (refund) => startQuestionImport(requireDb(), req.uid!, body, refund));
   res.status(202).json({ id: importId });
+});
+
+/** POST /api/ai/questions/generate — gera questões com a IA e salva direto no banco (em segundo plano). */
+aiRouter.post('/questions/generate', async (req, res) => {
+  const body = generateSchema.parse(req.body);
+  const jobId = await startWithCredit(req.uid!, 'questoes_ia', (refund) => startQuestionGeneration(requireDb(), req.uid!, body, refund));
+  res.status(202).json({ id: jobId });
 });
 
 /** POST /api/ai/questions/:id/comment — comentário da IA (por que cada alternativa está certa ou errada). */

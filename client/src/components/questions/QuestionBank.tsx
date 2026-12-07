@@ -1,5 +1,5 @@
 import { CheckCircle2, Circle, ExternalLink, FileUp, ListChecks, Loader2, Pencil, Play, Plus, RotateCcw, Search, Shuffle, Sparkles, Trash2, X, XCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ActionMenuButton } from '@/components/ui/ActionMenu';
@@ -32,6 +32,9 @@ import {
 } from '@/lib/questions';
 import { isUnfinished, loadSession, newSession } from '@/lib/solveSession';
 import type { Difficulty, Question, QuestionType } from '@/types/models';
+import { deleteDoc } from 'firebase/firestore';
+import { userDoc } from '@/services/firebase/db';
+import { GenerateQuestionsModal } from './GenerateQuestionsModal';
 import { ImportQuestionsModal } from './ImportQuestionsModal';
 import { QuestionFormModal } from './QuestionFormModal';
 
@@ -59,6 +62,7 @@ export function QuestionBank({ fixedSubjectId }: { fixedSubjectId?: string }) {
   const uid = useUid();
   const qc = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
+  const [generateOpen, setGenerateOpen] = useState(false);
   const [commenting, setCommenting] = useState<string | null>(null);
 
   const [filters, setFilters] = useState<QuestionFilters>({ ...EMPTY_QUESTION_FILTERS, subjectId: fixedSubjectId ?? '' });
@@ -83,6 +87,14 @@ export function QuestionBank({ fixedSubjectId }: { fixedSubjectId?: string }) {
   const boards = useMemo(() => [...new Set(all.map((q) => q.examBoard).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [all]);
   const years = useMemo(() => [...new Set(all.map((q) => q.examYear).filter((y): y is number => !!y))].sort((a, b) => b - a), [all]);
   const openImports = (imports.data ?? []).filter((i) => i.status === 'processando' || i.status === 'revisar');
+  const failedGenerations = (imports.data ?? []).filter((i) => i.origin === 'ia' && i.status === 'erro');
+  // quando uma geração com IA termina, as questões novas já estão no banco: recarrega a lista
+  const running = useRef(new Set<string>());
+  useEffect(() => {
+    const now = new Set((imports.data ?? []).filter((i) => i.status === 'processando').map((i) => i.id));
+    if ([...running.current].some((id) => !now.has(id))) qc.invalidateQueries({ queryKey: questionKeys.questions(uid) });
+    running.current = now;
+  }, [imports.data, qc, uid]);
 
   const comment = async (q: Question) => {
     setCommenting(q.id);
@@ -128,7 +140,31 @@ export function QuestionBank({ fixedSubjectId }: { fixedSubjectId?: string }) {
         </Alert>
       )}
 
-      {openImports.map((i) => (
+      {openImports.filter((i) => i.origin === 'ia').map((i) => (
+        <Alert key={i.id} variant="info" title="Gerando questões com IA">
+          <span className="flex items-center gap-1.5">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {i.title} — elas entram no banco sozinhas; você recebe um aviso quando terminar.
+          </span>
+        </Alert>
+      ))}
+      {failedGenerations.map((i) => (
+        <Alert key={i.id} variant="error" title="As questões não foram geradas">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{i.error ?? 'A IA não respondeu.'} O uso da IA foi devolvido.</span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                await deleteDoc(userDoc(uid, 'questionImports', i.id)).catch(() => {});
+                qc.invalidateQueries({ queryKey: ['questionImports', uid] });
+              }}
+            >
+              Fechar
+            </Button>
+          </div>
+        </Alert>
+      ))}
+      {openImports.filter((i) => i.origin !== 'ia').map((i) => (
         <Alert key={i.id} variant="info" title={i.status === 'processando' ? 'Importando questões' : 'Questões importadas esperando revisão'}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5">
@@ -145,7 +181,10 @@ export function QuestionBank({ fixedSubjectId }: { fixedSubjectId?: string }) {
 
       {/* Ações */}
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => setForm({})}>
+        <Button onClick={() => setGenerateOpen(true)}>
+          <Sparkles className="size-4" /> Gerar questões com IA
+        </Button>
+        <Button variant="secondary" onClick={() => setForm({})}>
           <Plus className="size-4" /> Nova questão
         </Button>
         <Button variant="secondary" onClick={() => setImportOpen(true)}>
@@ -256,11 +295,16 @@ export function QuestionBank({ fixedSubjectId }: { fixedSubjectId?: string }) {
           <EmptyState
             icon={ListChecks}
             title="Nenhuma questão ainda"
-            description="Cadastre questões com gabarito e comentário. Ao resolver, cada resposta fica registrada no seu desempenho."
+            description="Gere questões com a IA, importe uma prova oficial ou cadastre as suas. Ao resolver, cada resposta fica registrada no seu desempenho."
             action={
-              <Button onClick={() => setForm({})}>
-                <Plus className="size-4" /> Criar primeira questão
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={() => setGenerateOpen(true)}>
+                  <Sparkles className="size-4" /> Gerar questões com IA
+                </Button>
+                <Button variant="secondary" onClick={() => setForm({})}>
+                  <Plus className="size-4" /> Criar uma questão
+                </Button>
+              </div>
             }
           />
         </Card>
@@ -342,6 +386,7 @@ export function QuestionBank({ fixedSubjectId }: { fixedSubjectId?: string }) {
         question={form?.question}
         defaultSubjectId={fixedSubjectId ?? (filters.subjectId || undefined)}
       />
+      <GenerateQuestionsModal open={generateOpen} onClose={() => setGenerateOpen(false)} defaultSubjectId={fixedSubjectId ?? (filters.subjectId || undefined)} />
       <ImportQuestionsModal open={importOpen} onClose={() => setImportOpen(false)} defaultSubjectId={fixedSubjectId ?? (filters.subjectId || undefined)} />
       <ConfirmDialog
         open={!!deleting}

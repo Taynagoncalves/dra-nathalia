@@ -260,6 +260,7 @@ Todas as rotas, exceto `/api/health`, exigem `Authorization: Bearer <Firebase ID
 | POST | `/api/ai/cases` · DELETE `/api/ai/cases/:id` | começa a gerar (202, em segundo plano) / exclui um caso do Simulador |
 | POST | `/api/ai/simulations/:id/correct` | começa a correção (202, em segundo plano): 8 critérios, erros, linha a linha e modelo |
 | POST | `/api/ai/practice` · `/api/ai/practice/:id/evaluate` | “Um dia na prática jurídica”: agenda e avaliação (202, em segundo plano) |
+| POST | `/api/ai/questions/generate` | gera questões com a IA e salva no banco (202, em segundo plano) |
 | POST | `/api/ai/questions/import` · `/api/ai/questions/:id/comment` | importa questões de uma prova (202, em segundo plano) · comentário da IA |
 | POST | `/api/oab/trainings` · `/:id/submit` · `/:id/hint` · DELETE `/:id` | 2ª fase OAB: montar treino (202) · corrigir (202) · dica · excluir |
 | POST | `/api/oab/exams` · `/api/oab/exams/:id/train` · `/api/oab/transcribe` | provas oficiais (prova + padrão de resposta) · treinar com prova oficial · transcrever resposta manuscrita |
@@ -361,6 +362,7 @@ Todas as rotas, exceto `/api/health`, exigem `Authorization: Bearer <Firebase ID
 ### Questões de concurso (inspirado no QConcursos)
 
 - [x] Banca, ano, órgão e cargo em cada questão, com filtros no banco de questões e o selo "FGV · 2023 · OAB" na resolução
+- [x] Gerar questões com IA no banco: matéria/assunto, um material, tema livre ou os seus erros; quantidade, tipos, dificuldade, foco e estilo da banca. As questões (com gabarito comentado) entram direto no banco, em segundo plano, com aviso ao terminar
 - [x] Importar prova: envie o PDF oficial da prova (ou um texto seu) e a IA separa enunciado, alternativas, gabarito (do fim da prova ou de um gabarito separado), banca, ano, órgão e assunto; você revisa antes de salvar. Roda em segundo plano, com aviso quando termina
 - [x] Comentário da IA em questões sem comentário: fundamento e por que cada alternativa está certa ou errada; avisa se desconfiar do gabarito
 - [x] Quiz no estilo da banca (FGV, Cebraspe, FCC, Vunesp…): questões novas no formato da banca
